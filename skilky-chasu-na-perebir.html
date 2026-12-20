@@ -64,7 +64,9 @@
 /* ===== Код результату для вчителя (однаковий в усіх іграх комплекту) =====
    Формат: ГРА-БАЛИ-ДДММ-КОНТРОЛЬ. Контрольна частина залежить від гри, балів,
    дати та повного імені учня. Перевірка — сторінка «Перевірка результатів». */
-function normName(n){ return String(n||'').toLowerCase().replace(/[’ʼ`´]/g,"'").replace(/\s+/g,' ').trim(); }
+/* Ім'я порівнюється поблажливо: без регістру, розділових знаків і пробілів; латинські двійники літер (i, a, o, K, H…) = кириличні */
+const LAT2CYR={a:'а',c:'с',e:'е',i:'і',o:'о',p:'р',x:'х',y:'у',k:'к',m:'м',h:'н',t:'т',b:'в','ï':'ї'};
+function normName(n){ return String(n||'').toLowerCase().replace(/[aceiopxykmhtbï]/g,c=>LAT2CYR[c]).replace(/[^\p{L}\p{N}]+/gu,''); }
 function codeSig(g,score,dm,name){
   const s=[g,score,dm,normName(name),'kiberihry-2026'].join('|');
   let h=2166136261>>>0; for(const ch of s){ h^=ch.codePointAt(0); h=Math.imul(h,16777619)>>>0; }
@@ -88,6 +90,26 @@ function makeCode(g,score,name){
   const d=new Date(), dm=String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0');
   return g+'-'+score+'-'+dm+'-'+codeSig(g,score,dm,name);
 }
+
+/* Копіювання результату: Clipboard API, а якщо він недоступний (сторінка по http:// чи старий браузер) — запасний спосіб */
+function copyResult(text,btn,okT,failT){
+  okT=okT||'✅ Скопійовано'; failT=failT||'Не вдалося скопіювати — виділи код і скопіюй вручну';
+  const fallback=()=>{ try{ const ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly','');
+      ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0'; document.body.appendChild(ta); ta.select();
+      const ok=document.execCommand('copy'); ta.remove(); btn.textContent=ok?okT:failT; }catch(e){ btn.textContent=failT; } };
+  try{ if(navigator.clipboard&&window.isSecureContext){ navigator.clipboard.writeText(text).then(()=>btn.textContent=okT,fallback); } else fallback(); }
+  catch(e){ fallback(); }
+}
+/* Кнопка «До каталогу ігор»; посеред гри перепитує, бо прогрес не зберігається */
+(function(){
+  const add=()=>{ if(document.getElementById('toCatalog')) return;
+    const a=document.createElement('a'); a.id='toCatalog'; a.href='index.html'; a.textContent='⌂'; a.title='До каталогу ігор'; a.setAttribute('aria-label','До каталогу ігор');
+    a.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:20px/1 system-ui,sans-serif;text-decoration:none;color:#fff;background:rgba(30,40,70,.72);box-shadow:0 2px 8px rgba(0,0,0,.25)';
+    a.addEventListener('click',e=>{ const t=document.body.innerText; const atStart=!!document.getElementById('pname'), atEnd=/Код результату/.test(t);
+      if(!atStart&&!atEnd&&!confirm('Повернутися до каталогу? Поточний прогрес гри буде втрачено.')) e.preventDefault(); });
+    document.body.appendChild(a); };
+  if(document.body) add(); else document.addEventListener('DOMContentLoaded',add);
+})();
 
 /* =====================================================================
    НАЛАШТУВАННЯ — учитель може змінювати швидкість перебору, алфавіти й завдання.
@@ -156,7 +178,7 @@ for guess in product(alphabet, repeat=L):   <span class="cm"># A^L ітерац�
         print('Знайдено!'); break</pre>
    <p>У лабораторії ти дослідиш, як A і L впливають на кількість ітерацій, побачиш справжній перебір PIN-коду, а потім виконаєш ${TASKS.length} завдань.</p>
    <p class="muted">Усі паролі в грі навчальні. Швидкість ${SPEED.toExponential(0).replace('e+',' · 10^')} спроб/с — умовна, для порівняння.</p>
-   <label class="prompt">ім’я та клас: <input type="text" id="pname" maxlength="40" placeholder="Олег Д., 10-А"></label>
+   <label class="prompt">ім’я та клас: <input type="text" id="pname" maxlength="40" placeholder="Олег Д., 10-А"><small style="display:block;margin-top:4px;opacity:.75;font-size:12px;font-weight:400">Пиши ім’я щоразу однаково (так, як у списку вчителя), інакше код не пройде перевірку.</small></label>
    <div class="row"><button class="btn primary" id="go">./start</button></div></div>`;
   $('go').onclick=()=>{ { const _n=requireName(); if(!_n) return; S.player=_n; } S.t0=Date.now(); S.view='lab'; draw(); };
 }
@@ -247,7 +269,7 @@ function tasks(){
 
 function end(){
   const r=right(), score=r*100+(S.demo?50:0), max=TASKS.length*100+50, pct=Math.round(score/max*100);
-  const chk=(score*31+S.player.length*17+r)%97, code=makeCode('ПП',score,S.player);
+  const code=makeCode('ПП',score,S.player);
   const secs=Math.floor((Date.now()-S.t0)/1000), date=new Date().toLocaleString('uk-UA',{dateStyle:'medium',timeStyle:'short'});
   const summary=`Скільки часу на перебір? — ${S.player}, ${date}\nЗавдань виконано правильно: ${r}/${TASKS.length}; демонстрацію перебору ${S.demo?'запущено':'не запущено'}\nБали: ${score} з ${max} (${pct}%); код: ${code}\nУчень: ${S.player}\nКод: ${code}`;
   $('main').innerHTML=`<div class="pan"><h1>${pct>=80?'ROOT ACCESS: ти розумієш перебір 🏆':pct>=50?'USER ACCESS: непогано 👍':'GUEST ACCESS: спробуй ще 🔁'}</h1>
@@ -261,7 +283,7 @@ N = A ** L              <span class="cm"># кількість ітерацій �
 словник ≠ всі варіанти  <span class="cm"># ім'я + рік ламають за секунди</span>
 обмеження спроб + 2FA   <span class="cm"># «ламають» сам цикл перебору</span></pre>
    <div class="row"><button class="btn" id="copy">copy result</button><button class="btn" id="prn">print</button><button class="btn primary" id="again">./restart</button></div></div>`;
-  $('copy').onclick=e=>{const b=e.target;try{navigator.clipboard.writeText(summary).then(()=>b.textContent='✔ copied',()=>b.textContent='помилка копіювання');}catch(err){b.textContent='помилка копіювання';}};
+  $('copy').onclick=e=>{const b=e.target;copyResult(summary,b,'✔ copied','помилка копіювання — скопіюй код вручну');};
   $('prn').onclick=()=>{try{window.print();}catch(e){}};
   $('again').onclick=()=>{ S=fresh(); draw(); };
 }

@@ -69,7 +69,9 @@
 /* ===== Код результату для вчителя (однаковий в усіх іграх комплекту) =====
    Формат: ГРА-БАЛИ-ДДММ-КОНТРОЛЬ. Контрольна частина залежить від гри, балів,
    дати та повного імені учня. Перевірка — сторінка «Перевірка результатів». */
-function normName(n){ return String(n||'').toLowerCase().replace(/[’ʼ`´]/g,"'").replace(/\s+/g,' ').trim(); }
+/* Ім'я порівнюється поблажливо: без регістру, розділових знаків і пробілів; латинські двійники літер (i, a, o, K, H…) = кириличні */
+const LAT2CYR={a:'а',c:'с',e:'е',i:'і',o:'о',p:'р',x:'х',y:'у',k:'к',m:'м',h:'н',t:'т',b:'в','ï':'ї'};
+function normName(n){ return String(n||'').toLowerCase().replace(/[aceiopxykmhtbï]/g,c=>LAT2CYR[c]).replace(/[^\p{L}\p{N}]+/gu,''); }
 function codeSig(g,score,dm,name){
   const s=[g,score,dm,normName(name),'kiberihry-2026'].join('|');
   let h=2166136261>>>0; for(const ch of s){ h^=ch.codePointAt(0); h=Math.imul(h,16777619)>>>0; }
@@ -93,6 +95,26 @@ function makeCode(g,score,name){
   const d=new Date(), dm=String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0');
   return g+'-'+score+'-'+dm+'-'+codeSig(g,score,dm,name);
 }
+
+/* Копіювання результату: Clipboard API, а якщо він недоступний (сторінка по http:// чи старий браузер) — запасний спосіб */
+function copyResult(text,btn,okT,failT){
+  okT=okT||'✅ Скопійовано'; failT=failT||'Не вдалося скопіювати — виділи код і скопіюй вручну';
+  const fallback=()=>{ try{ const ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly','');
+      ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0'; document.body.appendChild(ta); ta.select();
+      const ok=document.execCommand('copy'); ta.remove(); btn.textContent=ok?okT:failT; }catch(e){ btn.textContent=failT; } };
+  try{ if(navigator.clipboard&&window.isSecureContext){ navigator.clipboard.writeText(text).then(()=>btn.textContent=okT,fallback); } else fallback(); }
+  catch(e){ fallback(); }
+}
+/* Кнопка «До каталогу ігор»; посеред гри перепитує, бо прогрес не зберігається */
+(function(){
+  const add=()=>{ if(document.getElementById('toCatalog')) return;
+    const a=document.createElement('a'); a.id='toCatalog'; a.href='index.html'; a.textContent='⌂'; a.title='До каталогу ігор'; a.setAttribute('aria-label','До каталогу ігор');
+    a.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:20px/1 system-ui,sans-serif;text-decoration:none;color:#fff;background:rgba(30,40,70,.72);box-shadow:0 2px 8px rgba(0,0,0,.25)';
+    a.addEventListener('click',e=>{ const t=document.body.innerText; const atStart=!!document.getElementById('pname'), atEnd=/Код результату/.test(t);
+      if(!atStart&&!atEnd&&!confirm('Повернутися до каталогу? Поточний прогрес гри буде втрачено.')) e.preventDefault(); });
+    document.body.appendChild(a); };
+  if(document.body) add(); else document.addEventListener('DOMContentLoaded',add);
+})();
 
 /* =====================================================================
    НАЛАШТУВАННЯ — учитель може змінювати завдання й правила оцінювання.
@@ -200,7 +222,7 @@ function start(){
   S=fresh(); $('stars').textContent='';
   $('main').innerHTML=`<div class="task"><div class="k">Ласкаво просимо</div><div class="t">У тебе в «Хмаринці» шість файлів, і кожен треба комусь передати. Обирай, <b>кому</b> дати доступ, <b>який</b> загальний доступ увімкнути і з <b>якою роллю</b>.</div></div>
    <div class="dlg"><p>Правильних налаштувань не одне, але найкращим буде те, що дає людям <b>рівно стільки доступу, скільки потрібно</b>, і не відкриває персональні дані стороннім.</p>
-   <label>Твоє ім’я та клас:<br><input type="text" id="pname" maxlength="40" placeholder="Напр.: Софія Р., 11-А"></label>
+   <label>Твоє ім’я та клас:<br><input type="text" id="pname" maxlength="40" placeholder="Напр.: Софія Р., 11-А"><small style="display:block;margin-top:4px;opacity:.75;font-size:12px;font-weight:400">Пиши ім’я щоразу однаково (так, як у списку вчителя), інакше код не пройде перевірку.</small></label>
    <div class="row"><button class="btn primary" id="go">Відкрити Хмаринку ☁</button></div></div>`;
   $('go').onclick=()=>{ { const _n=requireName(); if(!_n) return; S.player=_n; } S.t0=Date.now(); step(); };
 }
@@ -256,7 +278,7 @@ function audit(){
 function finish(){
   const best=S.res.filter(r=>r.kind==='best').length, ok=S.res.filter(r=>r.kind==='ok').length, bad=S.res.filter(r=>r.kind==='bad').length;
   const score=best*100+ok*50, max=STEPS()*100, pct=Math.round(score/max*100);
-  const chk=(score*19+S.player.length*11+bad)%97, code=makeCode('ДП',score,S.player);
+  const code=makeCode('ДП',score,S.player);
   const secs=Math.floor((Date.now()-S.t0)/1000), date=new Date().toLocaleString('uk-UA',{dateStyle:'medium',timeStyle:'short'});
   const title=pct>=85?'🏆 Хмарний профі':pct>=60?'☁ Упевнений користувач':'⚠️ Твої файли бачать зайві люди';
   const summary=`Доступ за посиланням — ${S.player}, ${date}\nНайкращих рішень: ${best}/${STEPS()}; прийнятних: ${ok}; ризикованих: ${bad}\nБали: ${score} з ${max} (${pct}%); код: ${code}\nУчень: ${S.player}\nКод: ${code}`;
@@ -268,7 +290,7 @@ function finish(){
     <h3>Правила хмари</h3>
     <p>🔒 За замовчуванням — обмежений доступ · 🌐 «Усі з посиланням» — лише для публічних файлів без персональних даних · 💬 Перевірка — «Коментатор», спільна робота — «Редактор», усе інше — «Читач» · 🪪 Документи й таблиці з даними людей — тільки адресату · 🧹 Завершив роботу — закрий доступ.</p>
     <div class="row"><button class="btn" id="copy">📋 Копіювати результат</button><button class="btn" id="prn">🖨 Друк / PDF</button><button class="btn primary" id="again">Ще раз</button></div></div>`;
-  $('copy').onclick=e=>{const b=e.target;try{navigator.clipboard.writeText(summary).then(()=>b.textContent='✅ Скопійовано',()=>b.textContent='Не вдалося скопіювати');}catch(err){b.textContent='Не вдалося скопіювати';}};
+  $('copy').onclick=e=>{const b=e.target;copyResult(summary,b,'✅ Скопійовано');};
   $('prn').onclick=()=>{try{window.print();}catch(e){}};
   $('again').onclick=start;
 }

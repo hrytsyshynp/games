@@ -79,7 +79,9 @@
 /* ===== Код результату для вчителя (однаковий в усіх іграх комплекту) =====
    Формат: ГРА-БАЛИ-ДДММ-КОНТРОЛЬ. Контрольна частина залежить від гри, балів,
    дати та повного імені учня. Перевірка — сторінка «Перевірка результатів». */
-function normName(n){ return String(n||'').toLowerCase().replace(/[’ʼ`´]/g,"'").replace(/\s+/g,' ').trim(); }
+/* Ім'я порівнюється поблажливо: без регістру, розділових знаків і пробілів; латинські двійники літер (i, a, o, K, H…) = кириличні */
+const LAT2CYR={a:'а',c:'с',e:'е',i:'і',o:'о',p:'р',x:'х',y:'у',k:'к',m:'м',h:'н',t:'т',b:'в','ï':'ї'};
+function normName(n){ return String(n||'').toLowerCase().replace(/[aceiopxykmhtbï]/g,c=>LAT2CYR[c]).replace(/[^\p{L}\p{N}]+/gu,''); }
 function codeSig(g,score,dm,name){
   const s=[g,score,dm,normName(name),'kiberihry-2026'].join('|');
   let h=2166136261>>>0; for(const ch of s){ h^=ch.codePointAt(0); h=Math.imul(h,16777619)>>>0; }
@@ -103,6 +105,26 @@ function makeCode(g,score,name){
   const d=new Date(), dm=String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0');
   return g+'-'+score+'-'+dm+'-'+codeSig(g,score,dm,name);
 }
+
+/* Копіювання результату: Clipboard API, а якщо він недоступний (сторінка по http:// чи старий браузер) — запасний спосіб */
+function copyResult(text,btn,okT,failT){
+  okT=okT||'✅ Скопійовано'; failT=failT||'Не вдалося скопіювати — виділи код і скопіюй вручну';
+  const fallback=()=>{ try{ const ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly','');
+      ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0'; document.body.appendChild(ta); ta.select();
+      const ok=document.execCommand('copy'); ta.remove(); btn.textContent=ok?okT:failT; }catch(e){ btn.textContent=failT; } };
+  try{ if(navigator.clipboard&&window.isSecureContext){ navigator.clipboard.writeText(text).then(()=>btn.textContent=okT,fallback); } else fallback(); }
+  catch(e){ fallback(); }
+}
+/* Кнопка «До каталогу ігор»; посеред гри перепитує, бо прогрес не зберігається */
+(function(){
+  const add=()=>{ if(document.getElementById('toCatalog')) return;
+    const a=document.createElement('a'); a.id='toCatalog'; a.href='index.html'; a.textContent='⌂'; a.title='До каталогу ігор'; a.setAttribute('aria-label','До каталогу ігор');
+    a.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:20px/1 system-ui,sans-serif;text-decoration:none;color:#fff;background:rgba(30,40,70,.72);box-shadow:0 2px 8px rgba(0,0,0,.25)';
+    a.addEventListener('click',e=>{ const t=document.body.innerText; const atStart=!!document.getElementById('pname'), atEnd=/Код результату/.test(t);
+      if(!atStart&&!atEnd&&!confirm('Повернутися до каталогу? Поточний прогрес гри буде втрачено.')) e.preventDefault(); });
+    document.body.appendChild(a); };
+  if(document.body) add(); else document.addEventListener('DOMContentLoaded',add);
+})();
 
 /* =====================================================================
    НАЛАШТУВАННЯ — учитель може змінювати запити, папки й пояснення.
@@ -198,7 +220,7 @@ function start(){
   $('ticket').innerHTML = `<div class="who"><div class="ava">🧑‍💻</div><div><div class="n">Ти — помічник адміністратора</div><div class="r">шкільний файловий сервер</div></div></div>
     <p>Адміністратор поїхав на курси й залишив тебе відповідати за спільну папку 10-А. Надходитимуть запити від учителів, учнів і батьків. Твоє завдання — дати кожному <b>рівно стільки доступу, скільки потрібно</b>, і не більше.</p>
     <p class="muted">Праворуч — таблиця прав доступу, вона змінюється після кожного рішення. А наприкінці на сервері станеться інцидент…</p>
-    <label>Твоє ім’я та клас:<br><input type="text" id="pname" maxlength="40" placeholder="Напр.: Максим Л., 10-А"></label>
+    <label>Твоє ім’я та клас:<br><input type="text" id="pname" maxlength="40" placeholder="Напр.: Максим Л., 10-А"><small style="display:block;margin-top:4px;opacity:.75;font-size:12px;font-weight:400">Пиши ім’я щоразу однаково (так, як у списку вчителя), інакше код не пройде перевірку.</small></label>
     <div class="row"><button class="btn primary" id="go">Почати зміну →</button></div>`;
   $('go').onclick=()=>{ { const _n=requireName(); if(!_n) return; S.player=_n; } S.t0=Date.now(); log(`Вхід: ${S.player}`); next(); };
 }
@@ -283,7 +305,7 @@ function finish(){
   const p=S.picks.filter(Boolean);
   const best=p.filter(x=>x.kind==='best').length, ok=p.filter(x=>x.kind==='ok').length, bad=p.filter(x=>x.kind==='bad').length;
   const score=p.reduce((s,x)=>s+(x.kind==='best'?100:x.kind==='ok'?50:0),0), max=TICKETS.length*100, pct=Math.round(score/max*100);
-  const chk=(score*17+S.player.length*3+best*5)%97, code=makeCode('СП',score,S.player);
+  const code=makeCode('СП',score,S.player);
   const secs=Math.floor((Date.now()-S.t0)/1000), date=new Date().toLocaleString('uk-UA',{dateStyle:'medium',timeStyle:'short'});
   const title = pct>=85?'🏅 Надійний адміністратор':pct>=60?'🛠 Добрий старт':'⚠️ Сервер під загрозою';
   const summary=`Спільна папка класу — ${S.player}, ${date}\nРішень: найкращих ${best}, прийнятних ${ok}, помилкових ${bad}\nБали: ${score} з ${max} (${pct}%); код: ${code}\nУчень: ${S.player}\nКод: ${code}`;
@@ -295,7 +317,7 @@ function finish(){
     <h3>Правила адміністратора</h3>
     <p>🔑 Найменші привілеї: стільки прав, скільки потрібно для роботи · 👤 Один користувач — один обліковий запис · 🙅 Паролі нікому не передаються · 🔒 Персональні дані (оцінки, фото) — тільки тим, кому вони належать або потрібні · 🧾 Журнал подій показує, хто що робив · 💾 Резервна копія рятує від помилок у правах.</p>
     <div class="row"><button class="btn" id="copy">📋 Копіювати результат</button><button class="btn" id="prn">🖨 Друк / PDF</button><button class="btn primary" id="again">Нова зміна</button></div>`;
-  $('copy').onclick=e=>{const b=e.target;try{navigator.clipboard.writeText(summary).then(()=>b.textContent='✅ Скопійовано',()=>b.textContent='Не вдалося скопіювати');}catch(err){b.textContent='Не вдалося скопіювати';}};
+  $('copy').onclick=e=>{const b=e.target;copyResult(summary,b,'✅ Скопійовано');};
   $('prn').onclick=()=>{try{window.print();}catch(e){}};
   $('again').onclick=start;
 }

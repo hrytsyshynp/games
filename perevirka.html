@@ -11,19 +11,24 @@
   .wrap{max-width:1000px;margin:0 auto;padding:18px}
   a{color:var(--acc)}
   h1{margin:4px 0 4px;font-size:24px}
+  h2{margin:0 0 8px;font-size:17px}
   .muted{color:var(--muted)}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0}
   textarea{width:100%;min-height:170px;font:14px/1.5 Consolas,monospace;padding:10px;border:1px solid var(--line);border-radius:8px;resize:vertical}
   .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
   .btn{font:inherit;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
   .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
-  input[type=text]{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+  input[type=text],input[type=date]{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+  label.inl{display:inline-flex;gap:6px;align-items:center;font-size:14px}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
   th{color:var(--muted);font-weight:600;font-size:13px}
   td.code{font-family:Consolas,monospace;font-size:13px;white-space:nowrap}
-  .st{font-weight:700;white-space:nowrap}
+  td.c{text-align:center;white-space:nowrap}
+  .st{font-weight:700}
   .st.ok{color:var(--ok)}.st.bad{color:var(--bad)}.st.mid{color:var(--mid)}
+  .note{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
+  tr.dup td{opacity:.55}
   .sum{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
   .sum span{background:#eef1f8;border-radius:16px;padding:4px 10px;font-size:13px}
   details summary{cursor:pointer;color:var(--acc)}
@@ -35,87 +40,251 @@
 <div class="wrap">
   <a href="index.html" class="no-print">← До каталогу ігор</a>
   <h1>🔎 Перевірка результатів</h1>
-  <p class="muted">Сторінка для вчителя. Наприкінці кожної гри учень отримує код на зразок <code>ПС-93-1511-K7QF</code>: гра, бали, дата (день і місяць), контрольна частина. Контрольна частина обчислюється з урахуванням повного імені, яке учень увів на початку гри, тому чужий код з іншим ім’ям не пройде перевірку.</p>
+  <p class="muted">Сторінка для вчителя. Наприкінці кожної гри учень отримує код на зразок <code>ПС-93-1511-K7QF</code>: гра, бали, дата (день і місяць), контрольна частина. Контрольна частина обчислюється з урахуванням імені, яке учень увів на початку гри, тому чужий код з іншим ім’ям не пройде перевірку.</p>
 
   <div class="card no-print">
     <b>Вставте результати учнів</b>
-    <p class="muted" style="margin:6px 0">Можна вставляти: тексти, скопійовані кнопкою «Копіювати результат» (рядки «Учень: …» і «Код: …»); рядки у форматі <code>Ім’я ; код</code>; таблицю з Google Форми чи Excel (ім’я і код у сусідніх стовпцях).</p>
+    <p class="muted" style="margin:6px 0">Можна вставляти: тексти, скопійовані кнопкою «Копіювати результат» (рядки «Учень: …» і «Код: …»); рядки у форматі <code>Ім’я ; код</code>; повідомлення з месенджера, де ім’я стоїть на рядку над кодом; таблицю з Google Форми чи Excel — позначки часу, дати, e-mail і номери рядків буде відкинуто, а ім’я й клас з різних стовпців об’єднано.</p>
     <textarea id="inp" placeholder="Іванна К., 10-А ; ПС-93-1511-K7QF&#10;Максим Л., 10-А ; КД-560-1511-3WQM"></textarea>
+    <details id="rosterBox" style="margin-top:10px"><summary>👥 Список класу (необов’язково) <span class="muted" id="rosterCnt"></span></summary>
+      <p class="muted" style="margin:6px 0;font-size:13px">По одному учню в рядку, як у журналі: «Олійник Мар’яна» чи «Мар’яна Олійник, 10-А». Тоді учням достатньо надсилати лише код: сторінка сама знайде, чий він (зокрема якщо в грі введено «Мар’яна О., 10-А»), покаже, хто ще не здав, і підкаже, чий код здав інший учень. Список зберігається лише в цьому браузері.</p>
+      <textarea id="roster" style="min-height:110px" placeholder="Олійник Мар’яна&#10;Коваль Назар&#10;Литвин Олена"></textarea>
+      <div class="row" style="margin-top:6px"><label class="inl">Клас (якщо його немає в рядках): <input type="text" id="cls" placeholder="10-А" style="width:80px"></label>
+        <button class="btn" id="rosterClr" type="button">Забути список</button></div>
+    </details>
+    <div class="row">
+      <label class="inl">Дата уроку (необов’язково): <input type="date" id="d1"></label>
+      <label class="inl">по <input type="date" id="d2" title="Заповніть, якщо учні могли проходити гру кілька днів"></label>
+    </div>
     <div class="row"><button class="btn primary" id="go">Перевірити</button><button class="btn" id="clr">Очистити</button>
       <span class="muted" style="font-size:13px">Дані нікуди не надсилаються — перевірка відбувається у вашому браузері.</span></div>
   </div>
 
   <div class="card" id="res" style="display:none">
+    <h2>Усі коди</h2>
     <div class="sum" id="sum"></div>
     <div style="overflow:auto"><table><thead><tr><th>№</th><th>Учень</th><th>Гра</th><th>Бали</th><th>Дата</th><th>Код</th><th>Результат</th></tr></thead><tbody id="tb"></tbody></table></div>
-    <div class="row no-print"><button class="btn" id="csv">⬇ Завантажити CSV (Excel)</button><button class="btn" id="prn">🖨 Друк</button></div>
+    <div class="row no-print"><button class="btn" id="csv">⬇ CSV (Excel): усі коди</button><button class="btn" id="prn">🖨 Друк</button></div>
+  </div>
+
+  <div class="card" id="pivotCard" style="display:none">
+    <h2>Зведена таблиця: учні × ігри</h2>
+    <div class="sum" id="missing"></div>
+    <p class="muted" style="margin:0 0 8px;font-size:13px">Лише справжні коди. Якщо учень здав гру кілька разів, показано найкращий результат (×N — кількість різних спроб). ⚠️ — пройдено не в день уроку.</p>
+    <div style="overflow:auto"><table id="pv"></table></div>
+    <div class="row no-print"><button class="btn" id="csv2">⬇ CSV (Excel): зведена таблиця</button></div>
   </div>
 
   <details class="card no-print"><summary>Як це працює</summary>
     <p>Код складається з чотирьох частин: <b>гра</b> (дві літери), <b>бали</b>, <b>дата</b> проходження (ДДММ) і <b>контрольна частина</b> з 4 символів. Сторінка заново обчислює контрольну частину за грою, балами, датою та іменем і порівнює з кодом учня.</p>
-    <p>❌ означає, що код не відповідає імені (учень переписав чужий код, змінив бали або ввів у грі інше ім’я). ⚠️ означає старий формат коду або невідому гру. Ім’я порівнюється без урахування великих/малих літер і зайвих пробілів, але «Іра» і «Ірина» — різні імена, тому попросіть учнів вводити ім’я однаково.</p>
+    <p>Код розпізнається, навіть якщо учень переписав його малими літерами, через пробіли чи сплутав схожі латинські й кириличні літери (К/K, Р/P, С/C…).</p>
+    <p>Ім’я порівнюється поблажливо: не враховуються великі/малі літери, пробіли, коми, крапки й дефіси («Іванна К., 10-А» = «іванна к 10а»), а латинські двійники літер (i, a, o…) вважаються кириличними. Але «Іра» і «Ірина» — різні імена, тому попросіть учнів вводити ім’я однаково.</p>
+    <p>❌ <b>Не відповідає імені</b> — учень переписав чужий код, змінив бали чи дату або ввів у грі інше ім’я. ❌ <b>Неможливий результат</b> — підпис збігся, але бали більші за максимум гри або дата не існує: такий код згенеровано в обхід гри. ⚠️ — старий формат коду, невідома гра, не вказано ім’я або гру пройдено не в день уроку (якщо дату задано). 🔁 — той самий код уже траплявся вище.</p>
+    <p>У стовпці «Бали» поруч із балами показано максимум гри й відсоток. У «Цифровому сліді» максимум залежить від обраного профілю, тому показано діапазон. «Цифрова фортеця» має рахунок без верхньої межі.</p>
+    <p><b>Список класу.</b> Код не містить самого імені — лише його «відбиток», тому з одного коду ім’я не дістати. Але якщо вставити список класу, сторінка перебирає учнів зі списку (у різних записах: «Ім’я Прізвище», «Прізвище Ім’я», «Ім’я П.», з класом і без) і знаходить, чий це код.</p>
     <p>Це засіб контролю, а не криптографічний захист: код ігор відкритий, тож технічно підготовлений учень теоретично може розібратися в алгоритмі.</p>
   </details>
 </div>
 
 <script>
-const GAMES = { 'ЦФ':'Цифрова фортеця','ОД':'Один день онлайн','ЦС':'Цифровий слід','КЗ':'Курсова зникла','НС':'Налаштуй систему','ОС':'Особова справа',
+const GAMES = { 'ЦФ':'Цифрова фортеця','ОД':'Один день онлайн','ЦС':'Цифровий слід','РЗ':'Реферат зник','КЗ':'Реферат зник','НС':'Налаштуй систему','ОС':'Особова справа',
   'ПП':'Скільки часу на перебір?','КД':'Кібердетектив','СП':'Спільна папка класу','ПС':'Поштова скринька','АБ':'Адміністратор бази учнів','ДП':'Доступ за посиланням','ФТ':'Що приховує фото' };
+/* Максимальні бали кожної гри (якщо в грі змінено завдання — оновіть тут).
+   ЦС: максимум залежить від обраного профілю; ЦФ: рахунок без верхньої межі. */
+const GMAX = { 'АБ':180,'ДП':700,'КД':600,'РЗ':800,'КЗ':800,'НС':150,'ОД':1100,'ОС':220,'ПС':112,'ФТ':290,'ПП':650,'СП':700,'ЦС':[2645,2845],'ЦФ':null };
+function scoreText(g,score,short){
+  const m=GMAX[g], n=+score;
+  if(m==null) return String(score);
+  if(Array.isArray(m)) return short?`${score} (≈${Math.round(n/m[1]*100)}–${Math.round(n/m[0]*100)}%)`:`${score} з ${m[0]}–${m[1]} (≈${Math.round(n/m[1]*100)}–${Math.round(n/m[0]*100)}%)`;
+  return short?`${score} (${Math.round(n/m*100)}%)`:`${score} з ${m} (${Math.round(n/m*100)}%)`;
+}
+/* КЗ — старий префікс гри «Реферат зник» (до перейменування); у зведеній таблиці обидва показуються в одному стовпці */
+const ALIAS={'КЗ':'РЗ'}; const canon=g=>ALIAS[g]||g;
+const maxOf=g=>{ const m=GMAX[g]; return m==null?Infinity:Array.isArray(m)?m[1]:m; };
+
+/* ===== Нормалізація імені =====
+   normName — та сама, що в іграх (поблажлива). normNameV1 — стара версія, щоб коди, видані раніше, теж проходили перевірку. */
+const LAT2CYR={a:'а',c:'с',e:'е',i:'і',o:'о',p:'р',x:'х',y:'у',k:'к',m:'м',h:'н',t:'т',b:'в','ï':'ї'};
+function normName(n){ return String(n||'').toLowerCase().replace(/[aceiopxykmhtbï]/g,c=>LAT2CYR[c]).replace(/[^\p{L}\p{N}]+/gu,''); }
+function normNameV1(n){ return String(n||'').toLowerCase().replace(/[’ʼ`´]/g,"'").replace(/\s+/g,' ').trim(); }
 /* та сама функція, що й в іграх */
-function normName(n){ return String(n||'').toLowerCase().replace(/[’ʼ`´]/g,"'").replace(/\s+/g,' ').trim(); }
-function codeSig(g,score,dm,name){
-  const s=[g,score,dm,normName(name),'kiberihry-2026'].join('|');
+function codeSig(g,score,dm,name,norm){
+  const s=[g,score,dm,(norm||normName)(name),'kiberihry-2026'].join('|');
   let h=2166136261>>>0; for(const ch of s){ h^=ch.codePointAt(0); h=Math.imul(h,16777619)>>>0; }
   const A='23456789ABCDEFGHJKMNPQRSTUVWXYZ'; let r=''; for(let i=0;i<4;i++){ r+=A[h%31]; h=Math.floor(h/31); } return r;
 }
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const RE_NEW=/([А-ЯІЇЄҐ]{2})-(\d+)-(\d{4})-([2-9A-Z]{4})/;
-const RE_OLD=/([А-ЯІЇЄҐ]{2})-(\d+)-(\d{1,2})(?![\d-])/;
+
+/* ===== Розпізнавання коду =====
+   Терпимо до малих літер, пробілів/тире замість дефісів і переплутаних латинських/кириличних двійників. */
+const TO_CYR={A:'А',B:'В',C:'С',E:'Е',H:'Н',I:'І',K:'К',M:'М',O:'О',P:'Р',T:'Т',X:'Х',Y:'У'};
+const TO_LAT={'А':'A','В':'B','С':'C','Е':'E','Н':'H','І':'I','К':'K','М':'M','О':'O','Р':'P','Т':'T','Х':'X','У':'Y'};
+const SEP='\\s*[-‐‑–—_ ]\\s*';
+const RE_NEW=new RegExp(`(?<![\\p{L}\\p{N}])(\\p{L}{2})${SEP}(\\d{1,6})${SEP}(\\d{4})${SEP}([\\p{L}\\p{N}]{4})(?![\\p{L}\\p{N}])`,'u');
+const RE_OLD=/(?<![\p{L}\p{N}])(\p{L}{2})-(\d+)-(\d{1,2})(?![\d-])/u;
+function findCode(s){
+  let m=s.match(RE_NEW);
+  if(m){
+    const g=m[1].toUpperCase().replace(/[A-Z]/g,c=>TO_CYR[c]||c);
+    const sig=m[4].toUpperCase().replace(/[А-ЯІЇЄҐ]/g,c=>TO_LAT[c]||c);
+    if(GAMES[g]||/^[А-ЯІЇЄҐ]{2}$/.test(g)) return {raw:m[0], fmt:'new', g, score:String(+m[2]), dm:m[3], sig, code:`${g}-${+m[2]}-${m[3]}-${sig}`};
+  }
+  m=s.match(RE_OLD);
+  if(m){ const g=m[1].toUpperCase().replace(/[A-Z]/g,c=>TO_CYR[c]||c); if(GAMES[g]) return {raw:m[0], fmt:'old', g, score:m[2], dm:'', sig:'', code:m[0]}; }
+  return null;
+}
+
+/* ===== Розбір рядка на «клітинки» з іменем ===== */
+function cells(line){
+  return line.split(/\t|;|\|/).map(c=>c
+      .replace(/\d{1,4}[./-]\d{1,2}[./-]\d{1,4}(?:[,\s]+\d{1,2}:\d{2}(?::\d{2})?)?/g,' ')   // дата/позначка часу
+      .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g,' ')                                        // час
+      .replace(/\S+@\S+\.\S+/g,' ')                                                        // e-mail
+      .replace(/^\s*(Учень|Ім[’'ʼ]?я|ПІБ)\s*:/i,' ')
+      .replace(/\s+/g,' ').trim()
+      .replace(/^[\s\[\](){}:,;\-–—]+|[\s\[\](){}:,;\-–—]+$/g,''))                    // дужки, двокрапки й коми по краях
+    .filter(c=>c && /\p{L}/u.test(c) || /^\d{1,2}\s*-?\s*\p{L}?$/u.test(c||''))       // залишаємо текст і клас на зразок «10» чи «10-А»
+    .filter(Boolean);
+}
+/* Варіанти імені: усі впорядковані підмножини клітинок (ім’я і клас можуть стояти в різних стовпцях і в будь-якому порядку) */
+function nameVariants(cs){
+  cs=cs.slice(0,5); const out=[];
+  const rec=(used,acc)=>{ if(acc.length) out.push(acc.slice()); for(let i=0;i<cs.length;i++) if(!used[i]){ used[i]=1; acc.push(cs[i]); rec(used,acc); acc.pop(); used[i]=0; } };
+  rec([],[]); out.sort((a,b)=>b.length-a.length); return out;
+}
 
 function parse(text){
-  const recs=[]; const lines=text.split(/\r?\n/);
-  let pendingName=null;
-  for(const raw of lines){
-    const L=raw.trim(); if(!L) continue;
-    let m;
+  const recs=[]; let pendingName=null, prevLine=null;
+  for(const raw of text.split(/\r?\n/)){
+    const L=raw.trim(); if(!L){ prevLine=null; continue; }
+    let m; const prev=prevLine; prevLine=null;
     if((m=L.match(/^Учень:\s*(.+)$/i))){ pendingName=m[1].trim(); continue; }
-    if((m=L.match(/^Код:\s*(.+)$/i))){ recs.push({name:pendingName||'', code:m[1].trim()}); pendingName=null; continue; }
-    const cm=L.match(RE_NEW)||L.match(RE_OLD);
-    if(!cm) continue;
+    if((m=L.match(/^Код:\s*(.+)$/i))){ const c=findCode(m[1]); if(c) recs.push({cells:pendingName?[pendingName]:[], ...c}); pendingName=null; continue; }
     if(/код:/i.test(L)) continue; // рядок «Бали…; код: …» усередині скопійованого підсумку (код береться з рядка «Код:»)
-    let name=L.replace(cm[0],'').replace(/[;\t|]+/g,' ').replace(/\s+/g,' ').trim().replace(/^[,\s]+|[,\s]+$/g,'');
-    recs.push({name, code:cm[0]});
+    const c=findCode(L); if(!c){ prevLine=L; continue; }
+    const cs=cells(L.replace(c.raw,' '));
+    /* у рядку з кодом немає імені → беремо рядок над ним (повідомлення з месенджера: ім’я, а під ним код) */
+    if(!cs.length && prev){ const pc=cells(prev); if(pc.length){ recs.push({cells:pc, fromPrev:true, ...c}); continue; } }
+    recs.push({cells:cs, ...c});
   }
   return recs;
 }
-function check(r){
-  const m=r.code.match(RE_NEW);
-  if(!m){ const o=r.code.match(RE_OLD); return {...r, game:o?(GAMES[o[1]]||o[1]):'—', score:o?o[2]:'—', date:'—', st:'mid', msg:'⚠️ Старий формат коду — перевірити неможливо'}; }
-  const [ ,g,score,dm,sig]=m; const game=GAMES[g];
-  const date=dm.slice(0,2)+'.'+dm.slice(2);
-  if(!game) return {...r, game:g, score, date, st:'mid', msg:'⚠️ Невідома гра'};
-  if(!r.name) return {...r, game, score, date, st:'mid', msg:'⚠️ Не вказано ім’я учня'};
-  const ok=codeSig(g,score,dm,r.name)===sig;
-  return {...r, game, score, date, st:ok?'ok':'bad', msg:ok?'✅ Справжній':'❌ Не відповідає імені'};
+
+/* ===== Список класу ===== */
+const CLS_RE=/(?<![\p{L}\p{N}])(\d{1,2})\s*[-–]?\s*(\p{L})?(?![\p{L}\p{N}])/u;
+let ROSTER=[];
+function buildRoster(){
+  const fallbackCls=$('cls').value.trim();
+  ROSTER=$('roster').value.split(/\r?\n/).map(l=>l.replace(/^\s*\d+\s*[.)]\s+/,'').trim()).filter(l=>/\p{L}/u.test(l)).map((line,idx)=>{
+    let rest=line, cls=fallbackCls; const cm=line.match(CLS_RE); if(cm){ cls=cm[0]; rest=line.replace(cm[0],' '); }
+    const w=(rest.match(/[\p{L}’'ʼ`-]+/gu)||[]).filter(x=>/\p{L}/u.test(x));
+    const names=new Set([w.join(' ')]);
+    if(w.length>=2){ const [a,b]=w; names.add(a+' '+b); names.add(b+' '+a); names.add(a+' '+b[0]); names.add(b+' '+a[0]); names.add(a+' '+b[0]+'.'); names.add(b+' '+a[0]+'.'); names.add(a); names.add(b); }
+    const forms=[]; for(const n of names){ forms.push(n); if(cls){ forms.push(n+' '+cls); forms.push(cls+' '+n); } }
+    const norms=new Set(); for(const f of forms){ norms.add(normName(f)); norms.add(normNameV1(f)); norms.add(normNameV1(f.replace(/ (\S+)$/,', $1'))); }
+    return {idx, display:line, norms:[...norms]};
+  });
+  $('rosterCnt').textContent=ROSTER.length?`— ${ROSTER.length} учн.`:'';
+  try{ localStorage.setItem('kiberRoster',$('roster').value); localStorage.setItem('kiberCls',fallbackCls); }catch(e){}
 }
-let last=[];
+function sigOfNorm(g,score,dm,norm){
+  const s=[g,score,dm,norm,'kiberihry-2026'].join('|');
+  let h=2166136261>>>0; for(const ch of s){ h^=ch.codePointAt(0); h=Math.imul(h,16777619)>>>0; }
+  const A='23456789ABCDEFGHJKMNPQRSTUVWXYZ'; let r=''; for(let i=0;i<4;i++){ r+=A[h%31]; h=Math.floor(h/31); } return r;
+}
+function rosterMatch(r){ for(const st of ROSTER) for(const n of st.norms) if(sigOfNorm(r.g,r.score,r.dm,n)===r.sig) return st; return null; }
+try{ $('roster').value=localStorage.getItem('kiberRoster')||''; $('cls').value=localStorage.getItem('kiberCls')||''; if($('roster').value) buildRoster(); }catch(e){}
+$('rosterClr').onclick=()=>{ $('roster').value=''; $('cls').value=''; buildRoster(); try{ localStorage.removeItem('kiberRoster'); localStorage.removeItem('kiberCls'); }catch(e){} };
+
+/* ===== Дата уроку ===== */
+function allowedDays(){
+  const a=$('d1').value, b=$('d2').value||a; if(!a) return null;
+  let d=new Date(a+'T12:00'), e=new Date(b+'T12:00'); if(e<d) [d,e]=[e,d];
+  const set=new Set(); for(let i=0;i<370&&d<=e;i++){ set.add(String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0')); d.setDate(d.getDate()+1); }
+  return set;
+}
+const validDM=dm=>{ const d=+dm.slice(0,2), mo=+dm.slice(2); return mo>=1&&mo<=12&&d>=1&&d<=[31,29,31,30,31,30,31,31,30,31,30,31][mo-1]; };
+
+function check(r,days){
+  const game=GAMES[r.g]||r.g, date=r.dm?r.dm.slice(0,2)+'.'+r.dm.slice(2):'—';
+  const base={...r, game, date, scoreT:GAMES[r.g]&&r.fmt==='new'?scoreText(r.g,r.score):r.score, name:r.cells.join(', ')};
+  if(r.fmt==='old') return {...base, st:'mid', msg:'⚠️ Старий формат коду — перевірити неможливо'};
+  if(!GAMES[r.g]) return {...base, st:'mid', msg:'⚠️ Невідома гра'};
+  let rm=ROSTER.length?rosterMatch(r):null;
+  if(!r.cells.length && !rm) return {...base, st:'mid', msg:'⚠️ Не вказано ім’я учня', note:ROSTER.length?'Код не підходить жодному учню зі списку класу':'Код не містить імені — допишіть ім’я в тому ж рядку, що й код або додайте список класу'};
+  let hit=null;
+  for(const v of nameVariants(r.cells)){
+    const n=v.join(' ');
+    if(codeSig(r.g,r.score,r.dm,n,normName)===r.sig || codeSig(r.g,r.score,r.dm,n,normNameV1)===r.sig){ hit=v; break; }
+  }
+  let viaRoster=false, extraNote='';
+  if(!hit && rm && (!r.cells.length || r.fromPrev)){ if(r.fromPrev && !rm.norms.includes(normName(r.cells.join(' ')))) extraNote=`над кодом стояло: «${r.cells.join(', ')}»`; hit=[rm.display]; viaRoster=true; }
+  if(!hit && rm) return {...base, st:'bad', msg:'❌ Не відповідає імені', note:`Схоже, це код учня зі списку: ${rm.display}`};
+  if(!hit && r.fromPrev) return {...base, st:'mid', msg:'⚠️ Ім’я з рядка вище не підходить до коду', note:'Або це чужий код, або над кодом стоїть не ім’я учня. Допишіть ім’я в тому ж рядку, що й код'};
+  if(!hit) return {...base, st:'bad', msg:'❌ Не відповідає імені'};
+  if(hit && !viaRoster){ const hs=hit.join(' '), a=normName(hs), b=normNameV1(hs); rm=ROSTER.find(st=>st.norms.includes(a)||st.norms.includes(b))||null; }
+  const res={...base, name:rm?rm.display:hit.join(', '), key:rm?'R'+rm.idx:normName(hit.join(' ')), rIdx:rm?rm.idx:null, sigOk:true,
+    note:[viaRoster?'ім’я визначено за списком класу':'', extraNote].filter(Boolean).join('; ')||undefined};
+  if(!validDM(r.dm)) return {...res, sigOk:false, st:'bad', msg:'❌ Неможливий результат', note:`дати ${date} не існує — код створено в обхід гри`};
+  if(+r.score>maxOf(r.g)) return {...res, sigOk:false, st:'bad', msg:'❌ Неможливий результат', note:`бали більші за максимум гри (${maxOf(r.g)}) — код створено в обхід гри`};
+  if(days && !days.has(r.dm)) return {...res, st:'mid', otherDay:true, msg:'⚠️ Справжній, але не в день уроку', note:`гру пройдено ${date}`};
+  return {...res, st:'ok', msg:'✅ Справжній'};
+}
+
+let last=[], pivotRows=[], pivotGames=[];
 $('go').onclick=()=>{
-  const recs=parse($('inp').value).map(check); last=recs;
+  buildRoster(); const days=allowedDays();
+  const recs=parse($('inp').value).map(r=>check(r,days));
+  const seen=new Map();
+  /* повтор — той самий код від того самого учня; той самий код під іншим іменем лишається окремим рядком (і буде ❌) */
+  recs.forEach((r,i)=>{ const k=r.code+'|'+(r.key||normName(r.name)); if(seen.has(k)){ r.dup=seen.get(k)+1; } else seen.set(k,i); });
+  last=recs;
   $('res').style.display='block';
-  if(!recs.length){ $('sum').innerHTML='<span>Не знайдено жодного коду. Перевірте формат.</span>'; $('tb').innerHTML=''; return; }
-  const c=k=>recs.filter(r=>r.st===k).length;
-  $('sum').innerHTML=`<span>Усього: <b>${recs.length}</b></span><span style="color:var(--ok)">✅ ${c('ok')}</span><span style="color:var(--bad)">❌ ${c('bad')}</span><span style="color:var(--mid)">⚠️ ${c('mid')}</span>`;
-  $('tb').innerHTML=recs.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name||'—')}</td><td>${esc(r.game)}</td><td>${esc(r.score)}</td><td>${esc(r.date)}</td><td class="code">${esc(r.code)}</td><td class="st ${r.st}">${r.msg}</td></tr>`).join('');
+  if(!recs.length){ $('sum').innerHTML='<span>Не знайдено жодного коду. Перевірте формат.</span>'; $('tb').innerHTML=''; $('pivotCard').style.display='none'; return; }
+  const uniq=recs.filter(r=>!r.dup), c=k=>uniq.filter(r=>r.st===k).length, dups=recs.length-uniq.length;
+  $('sum').innerHTML=`<span>Кодів: <b>${uniq.length}</b>${dups?` (+${dups} повт.)`:''}</span><span style="color:var(--ok)">✅ ${c('ok')}</span><span style="color:var(--bad)">❌ ${c('bad')}</span><span style="color:var(--mid)">⚠️ ${c('mid')}</span>`;
+  $('tb').innerHTML=recs.map((r,i)=>`<tr class="${r.dup?'dup':''}"><td>${i+1}</td><td>${esc(r.name||'—')}</td><td>${esc(r.game)}</td><td>${esc(r.scoreT)}</td><td>${esc(r.date)}</td><td class="code">${esc(r.code)}</td>
+    <td class="st ${r.st}">${r.dup?`🔁 Повтор рядка №${r.dup}`:esc(r.msg)}${!r.dup&&r.note?`<span class="note">${esc(r.note)}</span>`:''}</td></tr>`).join('');
+  buildPivot(uniq);
 };
-$('clr').onclick=()=>{ $('inp').value=''; $('res').style.display='none'; };
+
+function buildPivot(uniq){
+  const good=uniq.filter(r=>r.sigOk);
+  if(!good.length && !ROSTER.length){ $('pivotCard').style.display='none'; pivotRows=[]; return; }
+  const order=Object.keys(GAMES).filter(g=>!ALIAS[g]); pivotGames=order.filter(g=>good.some(r=>canon(r.g)===g));
+  const by=new Map();
+  ROSTER.forEach(st=>by.set('R'+st.idx,{name:st.display,games:{},roster:true}));
+  for(const r of good){
+    if(!by.has(r.key)) by.set(r.key,{name:r.name,games:{}});
+    const s=by.get(r.key), g=canon(r.g), cur=s.games[g];
+    if(!cur) s.games[g]={best:r,n:1};
+    else { cur.n++; if(+r.score>+cur.best.score) cur.best=r; }
+  }
+  pivotRows=[...by.values()].sort((a,b)=>(b.roster?1:0)-(a.roster?1:0)||(a.roster&&b.roster?0:a.name.localeCompare(b.name,'uk')));
+  const miss=pivotRows.filter(s=>s.roster&&!Object.keys(s.games).length);
+  $('missing').innerHTML=ROSTER.length?(miss.length?`<span style="color:var(--bad)">Не здали жодного коду (${miss.length}): ${esc(miss.map(s=>s.name).join(', '))}</span>`:'<span style="color:var(--ok)">Усі учні зі списку здали хоча б один код</span>'):'';
+  const extra=pivotRows.filter(s=>!s.roster).length;
+  if(ROSTER.length&&extra) $('missing').innerHTML+=`<span>Не зі списку класу: ${extra}</span>`;
+  $('pv').innerHTML=`<thead><tr><th>Учень</th>${pivotGames.map(g=>`<th class="c" title="${esc(GAMES[g])}">${esc(GAMES[g])}</th>`).join('')}</tr></thead><tbody>${
+    pivotRows.map(s=>`<tr><td>${esc(s.name)}</td>${pivotGames.map(g=>{ const x=s.games[g]; if(!x) return '<td class="c muted">—</td>';
+      return `<td class="c">${x.best.otherDay?'⚠️ ':''}${esc(scoreText(canon(x.best.g),x.best.score,true))}${x.n>1?` <span class="muted">×${x.n}</span>`:''}</td>`; }).join('')}</tr>`).join('')}</tbody>`;
+  $('pivotCard').style.display='block';
+}
+
+$('clr').onclick=()=>{ $('inp').value=''; $('res').style.display='none'; $('pivotCard').style.display='none'; };
 $('prn').onclick=()=>{ try{window.print();}catch(e){} };
-$('csv').onclick=()=>{
+function download(rows,name){
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const rows=[['№','Учень','Гра','Бали','Дата','Код','Результат'],...last.map((r,i)=>[i+1,r.name,r.game,r.score,r.date,r.code,r.msg.replace(/^[^\wА-Яа-яІіЇїЄєҐґ]+/,'')])];
   const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='rezultaty.csv'; a.click();
-};
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click();
+}
+const plain=s=>String(s||'').replace(/^[^\wА-Яа-яІіЇїЄєҐґ]+/,'');
+$('csv').onclick=()=>download([['№','Учень','Гра','Бали','З максимуму','Дата','Код','Результат','Примітка'],
+  ...last.map((r,i)=>[i+1,r.name,r.game,r.score,r.scoreT,r.date,r.code,r.dup?`Повтор рядка №${r.dup}`:plain(r.msg),r.note||''])],'rezultaty.csv');
+$('csv2').onclick=()=>download([['Учень',...pivotGames.map(g=>GAMES[g]+' (бали)'),...pivotGames.map(g=>GAMES[g]+' (%)')],
+  ...pivotRows.map(s=>[s.name,...pivotGames.map(g=>s.games[g]?s.games[g].best.score:''),
+    ...pivotGames.map(g=>{ const x=s.games[g], m=GMAX[g]; if(!x||m==null) return ''; return Array.isArray(m)?Math.round(x.best.score/m[1]*100)+'–'+Math.round(x.best.score/m[0]*100):Math.round(x.best.score/m*100); })])],'zvedena-tablytsia.csv');
 </script>
 </body>
 </html>

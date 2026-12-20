@@ -106,7 +106,9 @@
 /* ===== Код результату для вчителя (однаковий в усіх іграх комплекту) =====
    Формат: ГРА-БАЛИ-ДДММ-КОНТРОЛЬ. Контрольна частина залежить від гри, балів,
    дати та повного імені учня. Перевірка — сторінка «Перевірка результатів». */
-function normName(n){ return String(n||'').toLowerCase().replace(/[’ʼ`´]/g,"'").replace(/\s+/g,' ').trim(); }
+/* Ім'я порівнюється поблажливо: без регістру, розділових знаків і пробілів; латинські двійники літер (i, a, o, K, H…) = кириличні */
+const LAT2CYR={a:'а',c:'с',e:'е',i:'і',o:'о',p:'р',x:'х',y:'у',k:'к',m:'м',h:'н',t:'т',b:'в','ï':'ї'};
+function normName(n){ return String(n||'').toLowerCase().replace(/[aceiopxykmhtbï]/g,c=>LAT2CYR[c]).replace(/[^\p{L}\p{N}]+/gu,''); }
 function codeSig(g,score,dm,name){
   const s=[g,score,dm,normName(name),'kiberihry-2026'].join('|');
   let h=2166136261>>>0; for(const ch of s){ h^=ch.codePointAt(0); h=Math.imul(h,16777619)>>>0; }
@@ -130,6 +132,26 @@ function makeCode(g,score,name){
   const d=new Date(), dm=String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0');
   return g+'-'+score+'-'+dm+'-'+codeSig(g,score,dm,name);
 }
+
+/* Копіювання результату: Clipboard API, а якщо він недоступний (сторінка по http:// чи старий браузер) — запасний спосіб */
+function copyResult(text,btn,okT,failT){
+  okT=okT||'✅ Скопійовано'; failT=failT||'Не вдалося скопіювати — виділи код і скопіюй вручну';
+  const fallback=()=>{ try{ const ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly','');
+      ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0'; document.body.appendChild(ta); ta.select();
+      const ok=document.execCommand('copy'); ta.remove(); btn.textContent=ok?okT:failT; }catch(e){ btn.textContent=failT; } };
+  try{ if(navigator.clipboard&&window.isSecureContext){ navigator.clipboard.writeText(text).then(()=>btn.textContent=okT,fallback); } else fallback(); }
+  catch(e){ fallback(); }
+}
+/* Кнопка «До каталогу ігор»; посеред гри перепитує, бо прогрес не зберігається */
+(function(){
+  const add=()=>{ if(document.getElementById('toCatalog')) return;
+    const a=document.createElement('a'); a.id='toCatalog'; a.href='index.html'; a.textContent='⌂'; a.title='До каталогу ігор'; a.setAttribute('aria-label','До каталогу ігор');
+    a.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:20px/1 system-ui,sans-serif;text-decoration:none;color:#fff;background:rgba(30,40,70,.72);box-shadow:0 2px 8px rgba(0,0,0,.25)';
+    a.addEventListener('click',e=>{ const t=document.body.innerText; const atStart=!!document.getElementById('pname'), atEnd=/Код результату/.test(t);
+      if(!atStart&&!atEnd&&!confirm('Повернутися до каталогу? Поточний прогрес гри буде втрачено.')) e.preventDefault(); });
+    document.body.appendChild(a); };
+  if(document.body) add(); else document.addEventListener('DOMContentLoaded',add);
+})();
 
 /* =====================================================================
    НАЛАШТУВАННЯ ГРИ — тут учитель може змінювати тексти, ціни та хвилі
@@ -325,7 +347,7 @@ function startScreen(){
   modal(`<h2>🏰 Цифрова фортеця</h2>
     <p>Захисти свої акаунти та пристрої від 8 хвиль кіберзагроз. Обирай правильний захист для кожної загрози — і дізнайся, як насправді вберегти свої дані.</p>
     ${rulesHTML().replace(/<h2>.*?<\/h2>/,'')}
-    <p><label>Твоє ім’я та клас (для результату):<br><input type="text" id="pname" maxlength="40" placeholder="Напр.: Олена К., 10-А"></label></p>`,
+    <p><label>Твоє ім’я та клас (для результату):<br><input type="text" id="pname" maxlength="40" placeholder="Напр.: Олена К., 10-А"><small style="display:block;margin-top:4px;opacity:.75;font-size:12px;font-weight:400">Пиши ім’я щоразу однаково (так, як у списку вчителя), інакше код не пройде перевірку.</small></label></p>`,
     [{text:'Почати гру', primary:true, onClick:()=>{
       { const _n=requireName(); if(!_n) return; S.player=_n; }
       closeModal(); beginWaveIntro();
@@ -427,7 +449,7 @@ function passwordTask(next){
         const p = $('pwd').value; const r = analyzePassword(p);
         const bonus = p.length ? pwdBonus(r.seconds) : 0;
         S.coins += bonus; S.st.pwdBonus += bonus;
-        if (!S.st.pwdBest || r.seconds > S.st.pwdBestSec){ S.st.pwdBest = fmtTime(r.seconds); S.st.pwdBestSec = r.seconds; }
+        if (p.length && (!S.st.pwdBest || r.seconds > S.st.pwdBestSec)){ S.st.pwdBest = fmtTime(r.seconds); S.st.pwdBestSec = r.seconds; }
         closeModal(); addFloat(W/2,H/2,`+${bonus} 💠 за пароль`, '#ffd166', 22); updateHUD(); setTimeout(next,600);
     }}]);
   const inp = $('pwd');
@@ -488,7 +510,6 @@ function finish(win){
   const st = S.st;
   const acc = st.hits ? Math.round(st.effHits/st.hits*100) : 0;
   const score = st.kills*10 + Math.max(0,Math.round(S.hp))*5 + st.wavesDone*100 + st.quizOk*50 + st.pwdBonus + (win?300:0);
-  const chk = (score*7 + S.player.length*13 + st.wavesDone*31) % 97;
   const code = makeCode('ЦФ',score,S.player);
   let rank = score>=2600?'🏆 Головний кіберзахисник':score>=1800?'🥇 Експерт з безпеки':score>=1000?'🥈 Впевнений користувач':'🥉 Новачок у кібербезпеці';
   const br = Object.entries(st.breaches).sort((a,b)=>b[1]-a[1]);
@@ -516,8 +537,7 @@ function finish(win){
     [{text:'📋 Копіювати результат', onClick:(e)=>{
         const txt = `Цифрова фортеця — ${S.player}, ${date}\nХвиль: ${st.wavesDone}/${WAVES.length}; захищеність: ${Math.max(0,Math.round(S.hp))}%; загроз: ${st.kills}; влучність: ${acc}%; вікторина: ${st.quizOk}/${st.quizTotal}\nРахунок: ${score}; код: ${code}\nУчень: ${S.player}\nКод: ${code}`;
         const btn = e.target;
-        try { navigator.clipboard.writeText(txt).then(()=>btn.textContent='✅ Скопійовано', ()=>btn.textContent='Не вдалося скопіювати'); }
-        catch(err){ btn.textContent='Не вдалося скопіювати'; }
+        copyResult(txt,btn,'✅ Скопійовано');
      }},
      {text:'🖨 Друк / PDF', onClick:()=>{ try{ window.print(); }catch(e){} }},
      {text:'Грати знову', primary:true, onClick:()=>{ closeModal(); S = newState(); buildToolbar(); showInfo(); updateHUD(); startScreen(); }}]);
